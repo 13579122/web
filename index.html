@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<title>Hello</title>
+
+<style>
+/* ========== 全局变量 ========== */
+:root {
+    --color-yellow: rgba(255, 204, 0, 0.15);
+    --color-pink: rgba(255, 102, 153, 0.15);
+    --color-blue: rgba(51, 204, 255, 0.15);
+    --color-green: rgba(102, 255, 153, 0.15);
+    --highlight: rgba(255, 204, 0, 0.8);
+    --text-light: rgba(255,255,255,0.6);
+}
+
+/* ========== 基础重置 ========== */
+* {
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+html, body {
+    width:100%;
+    height:100%;
+    font-family:'Segoe UI','Microsoft YaHei',sans-serif;
+    color:#fff;
+    overflow-x:hidden;
+    cursor:pointer;
+}
+
+/* 日夜主题背景（自动切换通过 JS 加 .theme-day / .theme-night） */
+body {
+    transition: background 1.6s ease;
+}
+body.theme-day {
+    background:linear-gradient(135deg,#5ad0ff,#aef3ff,#ffeaa7);
+}
+body.theme-night {
+    background:linear-gradient(135deg,#050716,#111528,#2d1b5e);
+}
+
+/* 星空背景画布 */
+#starfield {
+    position:fixed;
+    inset:0;
+    width:100%;
+    height:100%;
+    z-index:-1;
+    display:block;
+}
+
+/* ========== 布局 ========== */
+.container {
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    padding:20px;
+    text-align:center;
+}
+.header {
+    animation:fadeIn 1.5s ease-out;
+    margin-bottom:10px;
+}
+
+/* Hello */
+.hello-container {
+    position:relative;
+    display:inline-block;
+}
+h1 {
+    font-size:clamp(3.5rem,10vw,6rem);
+    font-weight:900;
+    letter-spacing:4px;
+    background:linear-gradient(45deg,#ffcc00,#ff6699,#33ccff,#00ffcc);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    animation:glow 3s ease-in-out infinite alternate;
+    transition:.4s;
+}
+.hello-glow {
+    position:absolute;
+    inset:0;
+    margin:auto;
+    width:130%;
+    height:130%;
+    background:radial-gradient(circle,rgba(255,204,0,.15),rgba(51,204,255,.1),transparent);
+    filter:blur(20px);
+    border-radius:50%;
+    animation:pulseGlow 4s ease-in-out infinite alternate;
+}
+
+/* 副标题 */
+.subtitle {
+    color:var(--text-light);
+    letter-spacing:8px;
+    text-transform:uppercase;
+    margin-top:8px;
+    font-size:.8rem;
+}
+
+/* 价值观卡片区域 */
+.values-section {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:30px;
+    margin-top:30px;
+}
+
+.core-values {
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:15px;
+    max-width:600px;
+}
+.value-card {
+    width:clamp(100px,20vw,140px);
+    height:clamp(100px,20vw,140px);
+    border-radius:50%;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    border:1px solid rgba(255,255,255,.1);
+    backdrop-filter:blur(10px);
+    transition:all .35s cubic-bezier(.22,.61,.36,1);
+    position:relative;
+    cursor:pointer;
+    text-shadow:0 0 6px rgba(0,0,0,.3);
+}
+.value-card:hover {
+    transform:translateY(-10px) scale(1.1);
+}
+.value-card .chinese {
+    font-size:1.4rem;
+    font-weight:700;
+}
+.value-card .pinyin {
+    font-size:.75rem;
+    margin-top:4px;
+    opacity:.85;
+}
+.value-card .english {
+    font-size:.7rem;
+    margin-top:2px;
+    opacity:.7;
+}
+
+/* 3D 环形旋转价值观展示 */
+.ring-container {
+    position:relative;
+    width:260px;
+    height:260px;
+    perspective:800px;
+}
+.ring {
+    position:relative;
+    width:100%;
+    height:100%;
+    border-radius:50%;
+    transform-style:preserve-3d;
+    animation:ringSpin 12s linear infinite;
+}
+.ring-item {
+    position:absolute;
+    left:50%;
+    top:50%;
+    transform-origin:0 -110px;
+    font-size:1rem;
+    font-weight:600;
+    text-shadow:0 0 10px rgba(0,0,0,.6);
+}
+.ring-item span {
+    display:inline-block;
+    padding:4px 10px;
+    border-radius:20px;
+    background:linear-gradient(135deg,rgba(255,255,255,0.18),rgba(255,255,255,0.05));
+    backdrop-filter:blur(8px);
+    border:1px solid rgba(255,255,255,0.2);
+}
+
+/* 自动泡泡 */
+.value-bubble {
+    position:absolute;
+    font-size:clamp(1.5rem,4vw,2rem);
+    font-weight:bold;
+    padding:12px 25px;
+    color:#fff;
+    border-radius:50px;
+    pointer-events:none;
+    animation:bubbleUpV2 3s cubic-bezier(.22,.61,.36,1) forwards;
+    backdrop-filter:blur(10px);
+}
+.value-bubble.glow {
+    box-shadow:
+        0 0 20px rgba(255,255,255,.6),
+        0 0 40px rgba(255,255,255,.4),
+        0 0 80px rgba(255,255,255,.2);
+}
+
+/* 点击波纹 */
+.click-indicator {
+    position:absolute;
+    width:70px;
+    height:70px;
+    border-radius:50%;
+    pointer-events:none;
+    background:radial-gradient(circle,rgba(255,255,255,.9),transparent);
+    transform:translate(-50%,-50%);
+    animation:pulse .45s ease-out forwards;
+}
+
+/* Emoji 粒子（重力+反弹） */
+.emoji {
+    position:fixed;
+    font-size:24px;
+    pointer-events:none;
+    transform:translate(-50%, -50%);
+    will-change:transform,opacity;
+}
+
+/* 词云爆炸 */
+.word {
+    position:absolute;
+    font-size:1rem;
+    padding:5px 12px;
+    border-radius:20px;
+    backdrop-filter:blur(8px);
+    opacity:0;
+    pointer-events:none;
+    animation:wordFly 1.6s ease-out forwards;
+}
+
+/* Combo Arcade */
+.combo {
+    position:fixed;
+    top:12%;
+    left:50%;
+    transform:translateX(-50%);
+    font-size:3rem;
+    font-weight:900;
+    opacity:0;
+    pointer-events:none;
+}
+
+/* 多阶段 Combo 特效 */
+.combo.basic {
+    color:#ffd700;
+    text-shadow:0 0 15px #ffdf59,0 0 40px #ffae00;
+    animation:comboPop 1s ease forwards;
+}
+.combo.fire {
+    color:#ff6b6b;
+    text-shadow:
+        0 0 20px #ff0000,
+        0 0 40px #ff8800,
+        0 0 80px #ffff00;
+    animation:comboFire 1.1s ease-out forwards;
+}
+.combo.thunder {
+    color:#a0e9ff;
+    text-shadow:
+        0 0 15px #00e1ff,
+        0 0 40px #00ffd5,
+        0 0 80px #ffffff;
+    animation:comboThunder 1.1s ease-out forwards;
+}
+
+/* 底部 */
+.footer {
+    color:rgba(255,255,255,.4);
+    font-size:.85rem;
+    margin-top:10px;
+}
+
+/* ========== 动画代码 ========== */
+@keyframes fadeIn {
+    from{opacity:0; transform:translateY(20px);}
+    to{opacity:1; transform:translateY(0);}
+}
+@keyframes glow {
+    from{filter:drop-shadow(0 0 10px rgba(255,204,0,.3));}
+    to{filter:drop-shadow(0 0 30px rgba(51,204,255,.5));}
+}
+@keyframes pulseGlow {
+    from{opacity:.5; transform:scale(1);}
+    to{opacity:.8; transform:scale(1.25);}
+}
+
+@keyframes pulse {
+    from{opacity:1; transform:translate(-50%,-50%) scale(.2);}
+    to{opacity:0; transform:translate(-50%,-50%) scale(1);}
+}
+
+@keyframes bubbleUpV2 {
+    0% {
+        transform:translate(-50%,-50%) scale(.2);
+        opacity:0;
+        filter:blur(6px);
+    }
+    15% {
+        transform:translate(-50%,-50%) scale(1.15);
+        opacity:1;
+        filter:blur(0);
+    }
+    40% {
+        transform:translate(-50%,-90%) scale(.95);
+    }
+    70% {
+        transform:translate(-50%,-180%) scale(1);
+        opacity:.9;
+    }
+    100% {
+        transform:translate(-50%,-260%) scale(.8);
+        opacity:0;
+        filter:blur(8px);
+    }
+}
+
+@keyframes wordFly {
+    0% { opacity:0; transform:translate(0,0) scale(.2); }
+    30% { opacity:1; }
+    100% { opacity:0; transform:translate(var(--dx),var(--dy)) scale(1); }
+}
+
+/* Combo 基础弹出 */
+@keyframes comboPop {
+    0% { opacity:0; transform:translate(-50%, -30px) scale(.6); }
+    20% { opacity:1; transform:translate(-50%, 0) scale(1.2); }
+    100% { opacity:0; transform:translate(-50%, -40px) scale(1); }
+}
+
+/* Fire Combo */
+@keyframes comboFire {
+    0% { opacity:0; transform:translate(-50%, 10px) scale(.7); }
+    15% { opacity:1; transform:translate(-50%, 0) scale(1.1); }
+    40% { text-shadow:
+            0 0 15px #ff4000,
+            0 0 35px #ffcc00,
+            0 0 60px #fffa65; }
+    100% { opacity:0; transform:translate(-50%, -20px) scale(1); }
+}
+
+/* Thunder Combo */
+@keyframes comboThunder {
+    0% {
+        opacity:0;
+        transform:translate(-50%, -20px) scale(.7);
+        text-shadow:0 0 10px #00e1ff;
+    }
+    20% {
+        opacity:1;
+        transform:translate(-50%, 0) scale(1.1);
+        text-shadow:0 0 20px #ffffff,0 0 40px #00ffe1;
+    }
+    40% {
+        text-shadow:
+            0 0 10px #ffffff,
+            0 0 30px #00e1ff,
+            0 0 70px #ffffff;
+    }
+    70% {
+        text-shadow:
+            0 0 6px #ffffff,
+            0 0 18px #00e1ff;
+    }
+    100% {
+        opacity:0;
+        transform:translate(-50%, -40px) scale(1);
+    }
+}
+
+/* 3D 环旋转 */
+@keyframes ringSpin {
+    from {
+        transform:rotateX(22deg) rotateZ(0deg);
+    }
+    to {
+        transform:rotateX(22deg) rotateZ(360deg);
+    }
+}
+</style>
+</head>
+
+<body>
+<canvas id="starfield"></canvas>
+
+<div class="container">
+    <header class="header">
+        <div class="hello-container">
+            <div class="hello-glow"></div>
+            <h1>Hello</h1>
+        </div>
+        <p class="subtitle">社会主义核心价值观 · INTERACTIVE</p>
+    </header>
+
+    <section class="values-section">
+        <!-- 价值观卡片 -->
+        <div class="core-values"></div>
+
+        <!-- 3D 环形旋转展示 -->
+        <div class="ring-container">
+            <div class="ring" id="valueRing"></div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        社会主义核心价值观：富强、民主、文明、和谐、自由、平等、公正、法治、爱国、敬业、诚信、友善
+    </footer>
+</div>
+
+<script>
+// ========================
+//     数据配置
+// ========================
+const coreValues = [
+    "富强","民主","文明","和谐",
+    "自由","平等","公正","法治",
+    "爱国","敬业","诚信","友善"
+];
+
+const coreValuesDetail = [
+    {ch:"富强",py:"fù qiáng",en:"Prosperity"},
+    {ch:"民主",py:"mín zhǔ",en:"Democracy"},
+    {ch:"文明",py:"wén míng",en:"Civility"},
+    {ch:"和谐",py:"hé xié",en:"Harmony"},
+    {ch:"自由",py:"zì yóu",en:"Freedom"},
+    {ch:"平等",py:"píng děng",en:"Equality"},
+    {ch:"公正",py:"gōng zhèng",en:"Justice"},
+    {ch:"法治",py:"fǎ zhì",en:"Rule of Law"},
+    {ch:"爱国",py:"ài guó",en:"Patriotism"},
+    {ch:"敬业",py:"jìng yè",en:"Dedication"},
+    {ch:"诚信",py:"chéng xìn",en:"Integrity"},
+    {ch:"友善",py:"yǒu shàn",en:"Friendship"}
+];
+
+// 你可以换成任意 Emoji
+const emojiList = ["?","?","?","?","?","??","?","?","?"];
+
+const cardColors = [
+    "rgba(255,204,0,0.15)",
+    "rgba(255,102,153,0.15)",
+    "rgba(51,204,255,0.15)",
+    "rgba(102,255,153,0.15)"
+];
+
+let comboCount = 0;
+let lastClickTime = 0;
+
+// Emoji 物理粒子
+const emojiParticles = [];
+let emojiFloor = window.innerHeight - 40;
+
+// ========================
+//   初始化价值观卡片
+// ========================
+function initCards() {
+    const box = document.querySelector(".core-values");
+    if (!box) return; // 防止空引用
+    coreValuesDetail.forEach((v,i)=>{
+        const card = document.createElement("div");
+        card.className = "value-card";
+        card.style.backgroundColor = cardColors[i % cardColors.length];
+        card.innerHTML = `
+            <div class="chinese">${v.ch}</div>
+            <div class="pinyin">${v.py}</div>
+            <div class="english">${v.en}</div>
+        `;
+        box.appendChild(card);
+    });
+}
+
+// 3D 环形文字
+function initRing() {
+    const ring = document.getElementById("valueRing");
+    if (!ring) return;
+    const n = coreValuesDetail.length;
+    coreValuesDetail.forEach((v, i) => {
+        const item = document.createElement("div");
+        item.className = "ring-item";
+        const span = document.createElement("span");
+        span.textContent = v.ch;
+        item.appendChild(span);
+
+        const angle = (360 / n) * i;
+        item.style.transform =
+            `rotate(${angle}deg) translate(0,-120px) rotate(${-angle}deg)`;
+
+        ring.appendChild(item);
+    });
+}
+
+initCards();
+initRing();
+
+// ========================
+//    Bubble 2.0 气泡
+// ========================
+function createBubble(x,y,text,highlight=false){
+    const bubble = document.createElement("div");
+    bubble.className = "value-bubble";
+    bubble.textContent = text;
+
+    // highlight = 卡片点击时用金色
+    if (highlight){
+        bubble.style.background =
+            "radial-gradient(circle, rgba(255,204,0,0.45), rgba(255,204,0,0.15), transparent)";
+        bubble.classList.add("glow");
+    } else {
+        const color = cardColors[Math.floor(Math.random()*cardColors.length)];
+        bubble.style.background =
+            `radial-gradient(circle, ${color}, transparent)`;
+    }
+
+    bubble.style.left = x+"px";
+    bubble.style.top = y+"px";
+
+    document.body.appendChild(bubble);
+    setTimeout(()=>bubble.remove(), 3000);
+}
+
+// ========================
+// Emoji 粒子 (重力+反弹)
+// ========================
+function createEmojiBurst(x,y){
+    const count = 12;
+    for (let i=0; i<count; i++){
+        const emoji = document.createElement("div");
+        emoji.className = "emoji";
+        emoji.textContent = emojiList[Math.floor(Math.random()*emojiList.length)];
+
+        // 初始位置
+        const startX = x;
+        const startY = y;
+
+        emoji.style.left = startX + "px";
+        emoji.style.top = startY + "px";
+
+        document.body.appendChild(emoji);
+
+        const angle = (Math.random()*Math.PI) - Math.PI/2; // 左右发射
+        const speed = 6 + Math.random()*4;
+
+        emojiParticles.push({
+            el: emoji,
+            x: startX,
+            y: startY,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 4, // 有一点向上
+            life: 0,
+            maxLife: 4000 + Math.random()*1000, // ms
+            rotation: Math.random()*360,
+            vr: (Math.random()*2-1)*8
+        });
+    }
+}
+
+// Emoji 物理更新
+function updateEmojiParticles(delta) {
+    const gravity = 0.35;
+    const bounce = 0.55;
+    const friction = 0.98;
+
+    for (let i = emojiParticles.length - 1; i >= 0; i--) {
+        const p = emojiParticles[i];
+        p.life += delta;
+        if (p.life > p.maxLife) {
+            p.el.remove();
+            emojiParticles.splice(i,1);
+            continue;
+        }
+
+        p.vy += gravity * (delta/16.67);
+        p.vx *= friction;
+        p.vy *= friction;
+
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rotation += p.vr;
+
+        if (p.y > emojiFloor) {
+            p.y = emojiFloor;
+            if (Math.abs(p.vy) > 0.8) {
+                p.vy *= -bounce;
+            } else {
+                p.vy = 0;
+            }
+        }
+
+        p.el.style.left = p.x + "px";
+        p.el.style.top = p.y + "px";
+        p.el.style.opacity = 1 - p.life / p.maxLife;
+        p.el.style.transform =
+            `translate(-50%, -50%) rotate(${p.rotation}deg)`;
+    }
+}
+
+// ========================
+//     词云爆炸
+// ========================
+function createWordExplosion(x,y){
+    for (let i=0; i<8; i++){
+        const w = document.createElement("div");
+        w.className = "word";
+        w.textContent = coreValues[Math.floor(Math.random()*coreValues.length)];
+
+        const angle = Math.random()*2*Math.PI;
+        const dist = 80 + Math.random()*120;
+
+        w.style.setProperty("--dx", `${Math.cos(angle)*dist}px`);
+        w.style.setProperty("--dy", `${Math.sin(angle)*dist}px`);
+
+        w.style.left = x+"px";
+        w.style.top = y+"px";
+
+        const color = cardColors[Math.floor(Math.random()*cardColors.length)];
+        w.style.background = color;
+
+        document.body.appendChild(w);
+        setTimeout(()=>w.remove(),1800);
+    }
+}
+
+// ========================
+//    连击 Combo 效果（多阶段）
+// ========================
+function showCombo(){
+    const now = Date.now();
+    if (now - lastClickTime < 420){
+        comboCount++;
+    } else {
+        comboCount = 1;
+    }
+    lastClickTime = now;
+
+    if (comboCount <= 1) return;
+
+    const comboText = document.createElement("div");
+    comboText.className = "combo";
+
+    let stageClass = "basic";
+    if (comboCount >= 5 && comboCount < 10) {
+        stageClass = "fire";
+    } else if (comboCount >= 10) {
+        stageClass = "thunder";
+    }
+
+    comboText.classList.add(stageClass);
+
+    if (comboCount < 5)
+        comboText.textContent = `COMBO ×${comboCount}!`;
+    else if (comboCount < 10)
+        comboText.textContent = `ULTRA COMBO ×${comboCount}?`;
+    else
+        comboText.textContent = `LEGENDARY ×${comboCount}?`;
+
+    document.body.appendChild(comboText);
+    setTimeout(()=>comboText.remove(),1100);
+}
+
+// ========================
+//       主点击事件
+// ========================
+document.addEventListener("click", e => {
+    const card = e.target.closest(".value-card");
+    const x = e.clientX;
+    const y = e.clientY;
+
+    if (card){
+        const text = card.querySelector(".chinese").textContent;
+        createBubble(x,y,text,true);
+    } else {
+        const rand = coreValues[Math.floor(Math.random()*coreValues.length)];
+        createBubble(x,y,rand,false);
+    }
+
+    // 全局特效触发
+    createEmojiBurst(x,y);
+    createWordExplosion(x,y);
+    showCombo();
+});
+
+// ========================
+//    全屏星空粒子背景
+// ========================
+const starCanvas = document.getElementById("starfield");
+const starCtx = starCanvas.getContext("2d");
+let stars = [];
+
+function resizeCanvas() {
+    starCanvas.width = window.innerWidth;
+    starCanvas.height = window.innerHeight;
+    emojiFloor = window.innerHeight - 40;
+    createStars();
+}
+
+function createStars() {
+    stars = [];
+    const count = Math.floor((window.innerWidth + window.innerHeight) / 6);
+    for (let i=0;i<count;i++){
+        stars.push({
+            x: Math.random()*starCanvas.width,
+            y: Math.random()*starCanvas.height,
+            r: Math.random()*1.2 + 0.3,
+            speed: Math.random()*0.4 + 0.1,
+            twinkle: Math.random()*2*Math.PI
+        });
+    }
+}
+
+function renderStars(delta) {
+    starCtx.clearRect(0,0,starCanvas.width,starCanvas.height);
+    starCtx.save();
+    starCtx.fillStyle = "rgba(255,255,255,0.9)";
+
+    for (let s of stars){
+        s.y += s.speed * (delta/16.67);
+        if (s.y > starCanvas.height) {
+            s.y = 0;
+            s.x = Math.random()*starCanvas.width;
+        }
+        s.twinkle += 0.02;
+        const alpha = 0.3 + 0.7 * (0.5 + 0.5*Math.sin(s.twinkle));
+        starCtx.globalAlpha = alpha;
+        starCtx.beginPath();
+        starCtx.arc(s.x,s.y,s.r,0,Math.PI*2);
+        starCtx.fill();
+    }
+    starCtx.restore();
+}
+
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+// ========================
+//    自动播放价值观宣言
+// ========================
+function startAutoBubbles() {
+    setInterval(()=>{
+        const rand = coreValues[Math.floor(Math.random()*coreValues.length)];
+        const x = window.innerWidth * (0.25 + Math.random()*0.5);
+        const y = window.innerHeight * (0.4 + Math.random()*0.2);
+        createBubble(x,y,rand,true);
+    }, 2600);
+}
+startAutoBubbles();
+
+// ========================
+//    日夜主题自动切换
+// ========================
+function updateThemeByTime() {
+    const hour = new Date().getHours();
+    // 6:00-18:00 日间，其余夜间（你可以按需求调整）
+    if (hour >= 6 && hour < 18) {
+        document.body.classList.add("theme-day");
+        document.body.classList.remove("theme-night");
+    } else {
+        document.body.classList.add("theme-night");
+        document.body.classList.remove("theme-day");
+    }
+}
+updateThemeByTime();
+// 每分钟检查一次（也可以更长）
+setInterval(updateThemeByTime, 60 * 1000);
+
+// ========================
+//    主动画循环 (Emoji + 星空)
+// ========================
+let lastTime = performance.now();
+function animate(now){
+    const delta = now - lastTime;
+    lastTime = now;
+
+    renderStars(delta);
+    updateEmojiParticles(delta);
+
+    requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
+
+
